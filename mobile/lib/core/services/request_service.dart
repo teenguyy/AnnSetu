@@ -20,7 +20,7 @@ class RequestService {
     for (final r in reqs) {
       r.listing = byId[r.listingId];
       if (r.listing != null) {
-        r.listing!.photoUrl = Store.publicUrl(Store.listingPhotos, r.listing!.photoPath);
+        r.listing!.photoUrl = await Store.listingPhotoUrl(r.listing!.photoPath);
         r.donor = donors[r.listing!.donorOrgId];
       }
     }

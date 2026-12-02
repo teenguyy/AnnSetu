@@ -23,7 +23,7 @@ class AdminData {
 class AdminService {
   static Future<AdminData> load() async {
     final r = await Future.wait([
-      db.from('organizations').select().order('created_at', ascending: false),
+      db.rpc('organization_details').order('created_at', ascending: false),
       db.from('verification_documents').select().order('created_at', ascending: false),
       db.from('food_listings').select().order('created_at', ascending: false).limit(500),
       db.from('food_requests').select().order('created_at', ascending: false).limit(500),

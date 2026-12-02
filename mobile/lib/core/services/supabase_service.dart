@@ -38,6 +38,8 @@ Future<void> initSupabase() async {
 
 class Store {
   static const listingPhotos = 'listing-photos';
+  /// Private bucket for food pledged to one NGO; listings store these as `private:<path>`.
+  static const pledgePhotos = 'pledge-photos';
   static const orgLogos = 'org-logos';
   static const verificationDocs = 'verification-docs';
   static const feedbackShots = 'feedback-screenshots';
@@ -55,6 +57,18 @@ class Store {
 
   static Future<String> signedUrl(String bucket, String path, {int seconds = 300}) =>
       db.storage.from(bucket).createSignedUrl(path, seconds);
+
+  /// A listing photo's URL: public for normal listings, a 5-minute signed link for private pledge photos
+  /// (only the pledging donor, the receiving NGO and its representative can read those).
+  static Future<String> listingPhotoUrl(String? path) async {
+    if (path == null || path.isEmpty) return '';
+    if (!path.startsWith('private:')) return publicUrl(listingPhotos, path);
+    try {
+      return await signedUrl(pledgePhotos, path.substring('private:'.length));
+    } catch (_) {
+      return ''; // no access or missing file: show the placeholder instead of failing the list
+    }
+  }
 
   static String contentTypeFor(String name) {
     final n = name.toLowerCase();

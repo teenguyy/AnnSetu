@@ -5,14 +5,16 @@ import 'supabase_service.dart';
 
 /// Food listings (donor side) and discovery (receiver side).
 class DonationService {
-  static Listing _withPhoto(Listing l) {
-    l.photoUrl = Store.publicUrl(Store.listingPhotos, l.photoPath);
+  static Future<Listing> _withPhoto(Listing l) async {
+    l.photoUrl = await Store.listingPhotoUrl(l.photoPath);
     return l;
   }
 
+  static Future<List<Listing>> _allWithPhotos(Iterable<Listing> xs) => Future.wait(xs.map(_withPhoto));
+
   static Future<List<Listing>> myListings(String orgId) async {
     final rows = await db.from('food_listings').select().eq('donor_org_id', orgId).order('created_at', ascending: false);
-    return rows.map((r) => _withPhoto(Listing.fromJson(r))).toList();
+    return _allWithPhotos(rows.map(Listing.fromJson));
   }
 
   static Future<void> create({
@@ -39,12 +41,12 @@ class DonationService {
   static Future<List<Listing>> discover({double? lat, double? lng, double radiusKm = 15, String? category}) async {
     if (lat != null && lng != null) {
       final rows = await db.rpc('nearby_listings', params: {'p_lat': lat, 'p_lng': lng, 'p_radius_km': radiusKm, 'p_category': category});
-      return (rows as List).map((r) => _withPhoto(Listing.fromJson(Map<String, dynamic>.from(r)))).toList();
+      return _allWithPhotos((rows as List).map((r) => Listing.fromJson(Map<String, dynamic>.from(r))));
     }
     var q = db.from('food_listings').select().eq('status', 'active').gt('pickup_by', DateTime.now().toUtc().toIso8601String());
     if (category != null) q = q.eq('category', category);
     final rows = await q.order('pickup_by', ascending: true).limit(100);
-    final list = rows.map((r) => _withPhoto(Listing.fromJson(r))).where((l) => l.qtyReserved < l.quantity).toList();
+    final list = await _allWithPhotos(rows.map(Listing.fromJson).where((l) => l.qtyReserved < l.quantity));
     final orgs = await OrganizationService.byIds(list.map((l) => l.donorOrgId));
     for (final l in list) {
       l.donorName = orgs[l.donorOrgId]?.name ?? 'Verified donor';
@@ -56,7 +58,7 @@ class DonationService {
   static Future<Listing?> byId(String id) async {
     final r = await db.from('food_listings').select().eq('id', id).maybeSingle();
     if (r == null) return null;
-    final l = _withPhoto(Listing.fromJson(r));
+    final l = await _withPhoto(Listing.fromJson(r));
     final o = await OrganizationService.byIds([l.donorOrgId]);
     l.donorName = o[l.donorOrgId]?.name;
     l.donorAddress = o[l.donorOrgId]?.address;

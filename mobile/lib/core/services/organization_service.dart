@@ -11,7 +11,8 @@ class OrganizationService {
   static Future<Organization?> mine() async {
     final uid = db.auth.currentUser?.id;
     if (uid == null) return null;
-    final row = await db.from('organizations').select().eq('owner_id', uid).maybeSingle();
+    // Private columns (phone, address, location, notes) are only readable through organization_details().
+    final row = await db.rpc('organization_details').eq('owner_id', uid).maybeSingle();
     if (row == null) return null;
     final o = Organization.fromJson(row);
     o.logoUrl = Store.publicUrl(Store.orgLogos, o.logoPath);
@@ -21,8 +22,9 @@ class OrganizationService {
   static Future<Map<String, Organization>> byIds(Iterable<String> ids) async {
     final list = ids.where((x) => x.isNotEmpty).toSet().toList();
     if (list.isEmpty) return {};
-    final rows = await db.from('organizations').select('id,owner_id,kind,org_type,name,phone,address,lat,lng,logo_path,verification,suspended').inFilter('id', list);
-    return {for (final r in rows) r['id'] as String: Organization.fromJson(r)};
+    // Phone, address and location are included only for orgs you have an accepted/completed pickup with.
+    final rows = await db.rpc('organization_details', params: {'p_ids': list});
+    return {for (final r in (rows as List)) r['id'] as String: Organization.fromJson(Map<String, dynamic>.from(r))};
   }
 
   /// Insert or update the caller's organisation (only granted columns, as on the website).
