@@ -11,3 +11,4 @@ mobile
 sql
 *.apk
 !download/*.apk
+.env.local

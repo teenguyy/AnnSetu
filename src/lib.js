@@ -24,7 +24,10 @@ export function setTheme(t) {
 /* ---------- formatting ---------- */
 export const fmtDT = (d) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
 export const fmtD = (d) => (d ? new Date(d).toLocaleDateString([], { dateStyle: 'medium' }) : '');
-export function ago(ms) {
+export function ago(date) {
+  if (date == null) return '';
+  const ms = new Date(date).getTime();
+  if (!Number.isFinite(ms)) return '';
   const m = Math.floor((Date.now() - ms) / 6e4);
   if (m < 1) return 'just now';
   if (m < 60) return m + 'm ago';
@@ -65,6 +68,12 @@ export async function uploadTo(bucket, uid, file, sub = '') {
   return path;
 }
 export const publicUrl = (bucket, path) => (path ? db.storage.from(bucket).getPublicUrl(path).data.publicUrl : '');
+
+export async function listingPhoto(path) {
+  if (!path?.startsWith('private:')) return publicUrl('listing-photos', path);
+  const { data } = await db.storage.from('pledge-photos').createSignedUrl(path.slice(8), 300);
+  return data?.signedUrl || '';
+}
 
 export const CATEGORIES = ['Cooked meals', 'Bakery', 'Packaged food', 'Fruits & vegetables', 'Dairy'];
 export const DONOR_TYPES = ['Restaurant', 'Hotel', 'Canteen', 'Event organiser', 'Food business', 'Community kitchen'];

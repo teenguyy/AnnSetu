@@ -420,6 +420,10 @@ html.is-dragging, html.is-dragging * { user-select: none; -webkit-user-select: n
 .bot-form input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: .7rem 1rem; font: inherit; }
 .bot-form .btn { padding: .7rem .9rem; }
 .bot-foot { display: block; padding: 0 1rem .7rem; color: var(--muted); font-size: .72rem; }
+.bot-foot small { font-size: inherit; }
+.bot-foot a { color: inherit; text-decoration: underline; text-underline-offset: .16em; }
+.bot-storage-error { display: block; margin-bottom: .25rem; color: var(--tag-bad); }
+.bot-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
 @media (prefers-reduced-motion: reduce) { .bot-panel { animation: none; } .bot-bub.typing i { animation: none; } }
 
 /* ===================== Logo (shared by every page) ===================== */

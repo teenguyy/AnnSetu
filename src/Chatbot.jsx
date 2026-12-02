@@ -1,7 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiMessageCircle, FiX, FiSend, FiZap } from 'react-icons/fi';
+import { FiMessageCircle, FiX, FiSend, FiZap, FiTrash2 } from 'react-icons/fi';
 import { api, apiReady } from './api.js';
 import { db, configured } from './lib.js';
+import { Btn, Modal } from './ui.jsx';
+
+const HISTORY_PREFIX = 'annsetu.assistant.history.v1.';
+const HISTORY_LIMIT = 200;
+const INSTANT_REPLY_DELAY_MS = 1700;
+
+function readHistory(key) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || '[]');
+    if (Array.isArray(saved)) return saved.filter((m) =>
+      m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string'
+    ).slice(-HISTORY_LIMIT);
+  } catch {
+    // The chat still works if browser storage is unavailable.
+  }
+  return [];
+}
 
 const STARTERS = [
   'How do I donate surplus food?',
@@ -57,6 +74,11 @@ function Formatted({ text }) {
 export default function Chatbot() {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState([]);
+  const [historyKey, setHistoryKey] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [storageError, setStorageError] = useState('');
+  const scope = useRef(null);
+  const request = useRef(0);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -64,17 +86,48 @@ export default function Chatbot() {
   const box = useRef(null);
   const root = useRef(null);
   const input = useRef(null);
-  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [msgs, busy]);
+  useEffect(() => {
+    const switchHistory = (session) => {
+      const key = HISTORY_PREFIX + (session?.user?.id || 'guest');
+      if (scope.current === key) return;
+      scope.current = key;
+      request.current++;
+      setHistoryKey(key);
+      setMsgs(readHistory(key));
+      setText('');
+      setErr('');
+      setBusy(false);
+      setConfirmDelete(false);
+      setStorageError('');
+    };
+    if (!configured) { switchHistory(null); return undefined; }
+    const { data } = db.auth.onAuthStateChange((_, session) => switchHistory(session));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    if (!historyKey) return undefined;
+    const sync = (e) => {
+      if (e.key !== historyKey && e.key !== null) return;
+      request.current++;
+      setMsgs(readHistory(historyKey));
+      setBusy(false);
+      setErr('');
+      setStorageError('');
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, [historyKey]);
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [msgs, busy, open]);
   useEffect(() => {
     if (!open) return undefined;
-    setTimeout(() => input.current && input.current.focus(), 50);
+    const focus = confirmDelete ? undefined : setTimeout(() => input.current?.focus(), 50);
     if (!faqs.length && configured) db.from('faqs').select('question,answer').eq('published', true).then((r) => { if (!r.error) setFaqs(r.data || []); }, () => {});
-    const k = (e) => { if (e.key === 'Escape') setOpen(false); };
-    const away = (e) => { if (root.current && !root.current.contains(e.target)) setOpen(false); }; // click outside closes
+    const k = (e) => { if (e.key === 'Escape' && !confirmDelete) setOpen(false); };
+    const away = (e) => { if (!confirmDelete && root.current && !root.current.contains(e.target)) setOpen(false); }; // click outside closes
     addEventListener('keydown', k);
     document.addEventListener('pointerdown', away);
-    return () => { removeEventListener('keydown', k); document.removeEventListener('pointerdown', away); };
-  }, [open]); // eslint-disable-line
+    return () => { clearTimeout(focus); removeEventListener('keydown', k); document.removeEventListener('pointerdown', away); };
+  }, [open, confirmDelete]); // eslint-disable-line
   if (!apiReady()) return null; // hidden until the AI service URL is configured
 
   const instant = (q) => {
@@ -86,20 +139,59 @@ export default function Chatbot() {
     return score >= 0.5 ? best.answer : null;
   };
 
-  const send = async (q) => {
-    const content = String(q || '').trim().slice(0, 1500);
-    if (!content || busy) return;
-    const next = [...msgs, { role: 'user', content }];
-    setText(''); setErr('');
-    const quick = instant(content);
-    if (quick) { setMsgs([...next, { role: 'assistant', content: quick, instant: true }]); return; }
-    setMsgs(next); setBusy(true);
+  const saveMessages = (messages) => {
+    const recent = messages.slice(-HISTORY_LIMIT);
+    setMsgs(recent);
     try {
+      localStorage.setItem(historyKey, JSON.stringify(recent));
+      setStorageError('');
+    } catch {
+      setStorageError('Could not save history in this browser.');
+    }
+  };
+
+  const clearHistory = () => {
+    try {
+      localStorage.removeItem(historyKey);
+    } catch {
+      setStorageError('Could not clear saved history in this browser.');
+      setConfirmDelete(false);
+      return;
+    }
+    request.current++;
+    setMsgs([]);
+    setText('');
+    setErr('');
+    setStorageError('');
+    setBusy(false);
+    setConfirmDelete(false);
+  };
+
+  const send = async (q, previous = msgs) => {
+    const content = String(q || '').trim().slice(0, 1500);
+    if (!content || busy || !historyKey) return;
+    const next = [...previous, { role: 'user', content }];
+    setText('');
+    setErr('');
+    const quick = instant(content);
+    const pending = ++request.current;
+    saveMessages(next);
+    setBusy(true);
+    try {
+      if (quick) {
+        await new Promise((resolve) => setTimeout(resolve, INSTANT_REPLY_DELAY_MS));
+        if (request.current === pending) {
+          saveMessages([...next, { role: 'assistant', content: quick, instant: true }]);
+        }
+        return;
+      }
       const r = await api('/chat', { messages: next.slice(-12).map(({ role, content: c }) => ({ role, content: c })) });
-      setMsgs([...next, { role: 'assistant', content: r.reply || 'Sorry, I don’t have an answer for that.' }]);
+      if (request.current === pending) saveMessages([...next, { role: 'assistant', content: r.reply || 'Sorry, I don’t have an answer for that.' }]);
     } catch (e) {
-      setErr(e.message);
-    } finally { setBusy(false); }
+      if (request.current === pending) setErr(e.message);
+    } finally {
+      if (request.current === pending) setBusy(false);
+    }
   };
 
   return (
@@ -107,6 +199,7 @@ export default function Chatbot() {
       {open && (
         <div className="bot-panel" role="dialog" aria-label="AnnSetu assistant">
           <header className="bot-head"><span className="bot-dot" aria-hidden="true" /><div><b>AnnSetu assistant</b><small>Donating, receiving, pickups and verification</small></div>
+            {!!msgs.length && <button type="button" className="ib" onClick={() => setConfirmDelete(true)} aria-label="Delete chat history" title="Delete chat history"><FiTrash2 /></button>}
             <button className="ib" onClick={() => setOpen(false)} aria-label="Close assistant"><FiX /></button></header>
           <div className="bot-msgs" ref={box} aria-live="polite">
             {!msgs.length && (
@@ -120,14 +213,26 @@ export default function Chatbot() {
               </div>
             ))}
             {busy && <div className="bot-bub assistant typing" aria-label="Assistant is typing"><i /><i /><i /></div>}
-            {err && <div className="bot-err" role="alert">{err} <button type="button" className="lk" onClick={() => { const last = msgs[msgs.length - 1]; setMsgs(msgs.slice(0, -1)); send(last ? last.content : ''); }}>Retry</button></div>}
+            {err && <div className="bot-err" role="alert">{err} <button type="button" className="lk" onClick={() => send(msgs.at(-1)?.content, msgs.slice(0, -1))}>Retry</button></div>}
           </div>
           <form className="bot-form" onSubmit={(e) => { e.preventDefault(); send(text); }}>
             <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={1500} placeholder="Type your question…" aria-label="Your question" />
-            <button className="btn primary" type="submit" disabled={busy || !text.trim()} aria-label="Send"><FiSend /></button>
+            <button className="btn primary" type="submit" disabled={!historyKey || busy || !text.trim()} aria-label="Send"><FiSend /></button>
           </form>
-          <small className="bot-foot">AI answers can be wrong. For account issues, use the Contact form.</small>
+          <div className="bot-foot">
+            {storageError && <small className="bot-storage-error" role="status">{storageError}</small>}
+            <small>AI can make mistakes. For help, use the <a href="index.html#contact" onClick={() => setOpen(false)}>contact form on the homepage</a>.</small>
+          </div>
         </div>
+      )}
+      {confirmDelete && (
+        <Modal title="Delete chat history?" onClose={() => setConfirmDelete(false)}>
+          <p>Are you sure you want to delete this chat history from this browser?</p>
+          <div className="bot-dialog-actions">
+            <Btn kind="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Btn>
+            <Btn kind="danger" onClick={clearHistory}>Delete history</Btn>
+          </div>
+        </Modal>
       )}
       <button className="bot-fab" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close assistant' : 'Ask the AnnSetu assistant'}>
         {open ? <FiX /> : <FiMessageCircle />}<span>{open ? '' : 'Ask AnnSetu'}</span>

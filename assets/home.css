@@ -80,9 +80,14 @@
 .hero-art { position: relative; height: min(76vh, 720px); min-height: 460px; }
 .collage { position: absolute; right: -2%; top: 0; height: 100%; width: auto; max-width: 62%; overflow: visible; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .35)); }
 .hands { position: absolute; left: 2%; top: 4%; height: 88%; width: auto; max-width: 66%; overflow: visible; z-index: 2; }
-.hero-note { position: absolute; right: 6%; bottom: 14%; z-index: 3; margin: 0; font: 600 clamp(1.3rem, 1.8vw, 1.8rem)/1.05 var(--f-hand); color: #FFF6DA; transform: rotate(-10deg); text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }
-.hero-note svg { display: block; width: 54px; height: 36px; margin: .2rem 0 0 3rem; color: var(--sun); }
-.hero-foot { position: relative; z-index: 2; margin-top: -8rem; }
+.home main { --hero-story-overlap: 56px; }
+.hero-foot {
+  position: relative;
+  z-index: 2;
+  margin-top: -8rem;
+  padding-bottom: var(--hero-story-overlap);
+  background: linear-gradient(to bottom, transparent calc(100% - var(--hero-story-overlap)), #FFE28A 0);
+}
 .band { position: relative; }
 .band-wave { position: absolute; inset: 0; width: 100%; height: 100%; }
 .band-in { position: relative; max-width: 1440px; margin: 0 auto; padding: 4.4rem clamp(16px, 4vw, 48px) 2.4rem; display: flex; align-items: center; gap: 2rem; color: var(--ink); }
@@ -97,7 +102,7 @@
 @keyframes bandPulse { 0%, 30%, 100% { background: #FFF6DA; transform: none; } 10% { background: var(--sun); transform: translateY(-4px) scale(1.06); } }
 .band-steps b { font: 700 .95rem var(--f-grot); margin-top: .4rem; }
 .band-steps small { font-size: .82rem; color: #3A4E5E; }
-.impact-card { position: absolute; right: clamp(16px, 4vw, 48px); bottom: 1.6rem; z-index: 3; display: block; min-width: 360px; padding: 1.7rem 1.4rem 1.1rem; border-radius: 26px; background: #102F46; color: #F4ECD8; text-decoration: none; border: 1.5px solid rgba(168, 217, 233, .25); box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .7); }
+.impact-card { position: absolute; right: clamp(16px, 4vw, 48px); bottom: calc(1.6rem + var(--hero-story-overlap)); z-index: 3; display: block; min-width: 360px; padding: 1.7rem 1.4rem 1.1rem; border-radius: 26px; background: #102F46; color: #F4ECD8; text-decoration: none; border: 1.5px solid rgba(168, 217, 233, .25); box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .7); }
 .ic-pill { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: .4rem; padding: .45rem 1rem; border-radius: 999px; background: #164B70; border: 1.5px solid var(--sun); color: #F4ECD8; font: 600 .82rem var(--f-grot); white-space: nowrap; }
 .ic-pill svg { color: var(--sun); }
 .ic-row { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -107,7 +112,7 @@
 .ic-item span { font-size: .78rem; color: var(--muted-dark); }
 .ic-skel { height: 44px; margin: 0 .6rem; border-radius: 10px; background: rgba(168, 217, 233, .12); }
 .ic-empty { margin: 0; font-size: .9rem; color: var(--muted-dark); max-width: 30ch; }
-.hero-scroll { position: absolute; left: clamp(16px, 4vw, 48px); bottom: .7rem; z-index: 3; display: flex; align-items: center; gap: .6rem; font-size: .8rem; color: #3A4E5E; text-decoration: none; }
+.hero-scroll { position: absolute; left: clamp(16px, 4vw, 48px); bottom: calc(.7rem + var(--hero-story-overlap)); z-index: 3; display: flex; align-items: center; gap: .6rem; font-size: .8rem; color: #3A4E5E; text-decoration: none; }
 .mouse { width: 20px; height: 30px; border: 2px solid currentColor; border-radius: 12px; display: grid; justify-items: center; padding-top: 5px; }
 .mouse i { width: 3px; height: 6px; border-radius: 2px; background: currentColor; animation: wheel 1.8s ease-in-out infinite; }
 @keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(8px); opacity: 0; } 100% { opacity: 0; } }
@@ -126,6 +131,8 @@
   .impact-card { min-width: 0; }
 }
 @media (max-width: 420px) { .hero-btn { width: 100%; justify-content: center; } .hero-art { height: 340px; } .ic-item b { font-size: 1.5rem; } }
+
+#contact { scroll-margin-top: 6rem; }
 
 /* ---------- 2. story ---------- */
 .story { background: var(--ocean-deep); color: var(--on-dark); padding: 0 0 clamp(96px, 12vw, 180px); overflow-x: clip; }
@@ -361,7 +368,7 @@
 .home main > section, .home main > .exp, .foot { position: relative; }
 .story, .mission, .journey, .discover, .exp, .impact, .stories, .join, .foot { border-radius: 56px 56px 0 0; margin-top: -56px; box-shadow: 0 -24px 50px -30px rgba(8, 20, 32, .45); }
 .exp { overflow: hidden; }
-.story { z-index: 2; } .mission { z-index: 3; } .journey { z-index: 4; } .discover { z-index: 5; } .exp { z-index: 6; } .impact { z-index: 7; } .stories { z-index: 8; } .join { z-index: 9; } .foot { z-index: 10; }
+.story { z-index: 2; margin-top: calc(-1 * var(--hero-story-overlap)); } .mission { z-index: 3; } .journey { z-index: 4; } .discover { z-index: 5; } .exp { z-index: 6; } .impact { z-index: 7; } .stories { z-index: 8; } .join { z-index: 9; } .foot { z-index: 10; }
 .mission::before, .discover::before, .join::before, .stories::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)'/%3E%3C/svg%3E"); }
 .mission > *, .discover > *, .join > *, .stories > * { position: relative; }
@@ -371,7 +378,7 @@
 .faq details { padding: 0 1rem; margin-bottom: .6rem; background: var(--surface); border-bottom: 0; }
 .st-lead { background: rgba(232, 244, 249, .55); padding: 1.6rem 1.8rem; border-left: 0; }
 .exp-p.donor { border-radius: 56px 0 0 0; } .exp-p.ngo { border-radius: 0 56px 0 0; }
-@media (max-width: 860px) { .story, .mission, .journey, .discover, .exp, .impact, .stories, .join, .foot { border-radius: 32px 32px 0 0; margin-top: -32px; } .exp-p.donor { border-radius: 32px 32px 0 0; } .exp-p.ngo { border-radius: 0; } }
+@media (max-width: 860px) { .home main { --hero-story-overlap: 32px; } .story, .mission, .journey, .discover, .exp, .impact, .stories, .join, .foot { border-radius: 32px 32px 0 0; margin-top: -32px; } .exp-p.donor { border-radius: 32px 32px 0 0; } .exp-p.ngo { border-radius: 0; } }
 
 /* ===================== Weekly snapshot, public leaderboard, about the app ===================== */
 .imp-week { margin: 2.6rem 0 0; padding: .9rem 1.2rem; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: var(--on-dark); font-size: .95rem; display: inline-flex; flex-wrap: wrap; gap: .2rem .4rem; align-items: baseline; }

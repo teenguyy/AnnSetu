@@ -474,7 +474,7 @@ export function Join({ session }) {
           </>)}
         </div>
         <div className="join-grid">
-          <div className="contact">
+          <div className="contact" id="contact">
             <h3>Write to the team</h3>
             {sent ? (
               <div className="sent" role="status"><FiCheck aria-hidden="true" /><div><b>Thank you, your message reached our inbox.</b><p>We reply by email, usually within two working days.</p><button className="lk" onClick={() => setSent(false)}>Send another message</button></div></div>

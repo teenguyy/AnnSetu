@@ -28,7 +28,7 @@ async function loadAdmin(uid) {
     db.rpc('latest_landing').then((r) => (r.error ? null : r.data)),
   ]);
   const [orgs, docs, listings, requests, reports, contacts, faqs, testi, audit, profiles, notes] = await Promise.all([
-    all(db.from('organizations').select('*').order('created_at', { ascending: false })),
+    all(db.rpc('organization_details').order('created_at', { ascending: false })),
     all(db.from('verification_documents').select('*').order('created_at', { ascending: false })),
     all(db.from('food_listings').select('*').order('created_at', { ascending: false })),
     all(db.from('food_requests').select('*').order('created_at', { ascending: false })),
