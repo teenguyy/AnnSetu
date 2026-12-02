@@ -12,8 +12,11 @@ class OrganizationService {
     final uid = db.auth.currentUser?.id;
     if (uid == null) return null;
     // Private columns (phone, address, location, notes) are only readable through organization_details().
-    final row = await db.rpc('organization_details').eq('owner_id', uid).maybeSingle();
-    if (row == null) return null;
+    // Read as a list, not .maybeSingle(): for RPC calls the client asks the server for a single object,
+    // and the server's "0 rows" wording is not recognised by postgrest-dart (PGRST116 for users without an org).
+    final rows = await db.rpc('organization_details').eq('owner_id', uid).limit(1);
+    if ((rows as List).isEmpty) return null;
+    final row = Map<String, dynamic>.from(rows.first);
     final o = Organization.fromJson(row);
     o.logoUrl = Store.publicUrl(Store.orgLogos, o.logoPath);
     return o;
