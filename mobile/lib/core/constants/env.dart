@@ -28,5 +28,5 @@ class Env {
   static const fbProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID', defaultValue: 'annsetu-app1');
   static bool get pushConfigured => fbApiKey.isNotEmpty && fbAppId.isNotEmpty && fbSenderId.isNotEmpty && fbProjectId.isNotEmpty;
 
-  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: '');
+  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: 'annsetu.team@gmail.com');
 }
