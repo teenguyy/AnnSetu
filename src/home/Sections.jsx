@@ -542,7 +542,7 @@ export function Footer() {
           </div>
         </div>
         <div className="foot-mega" aria-hidden="true"><Wordmark /></div>
-        <div className="foot-bot"><span>© {new Date().getFullYear()} AnnSetu</span><span>Real numbers only. No invented figures.</span><span>AnnSetu coordinates pickups; it does not run a delivery fleet.</span></div>
+        <div className="foot-bot"><span>© {new Date().getFullYear()} AnnSetu Foundation, Rewari, Haryana · <a href="mailto:annsetu.team@gmail.com">annsetu.team@gmail.com</a></span><span>Real numbers only. No invented figures.</span><span>AnnSetu coordinates pickups; it does not run a delivery fleet.</span></div>
       </div>
     </footer>
   );
