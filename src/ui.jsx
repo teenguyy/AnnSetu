@@ -226,3 +226,18 @@ export function useHashTab(def, allowed) {
   const set = (t) => { location.hash = t; setT(t); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   return [tab, set];
 }
+
+/* Storage notice. AnnSetu sets no advertising or tracking cookies; it keeps only what sign-in and
+   your settings need in browser storage. That needs no consent, so this informs rather than asks. */
+export function StorageNotice() {
+  const KEY = 'annsetu_storage_notice';
+  const [show, setShow] = useState(() => { try { return !localStorage.getItem(KEY); } catch (e) { return false; } });
+  if (!show) return null;
+  const ok = () => { try { localStorage.setItem(KEY, '1'); } catch (e) {} setShow(false); };
+  return (
+    <div className="store-notice" role="region" aria-label="Cookies and storage">
+      <p>AnnSetu uses no advertising or tracking cookies. We store only what sign-in and your settings need on this device. <a href="privacy.html#storage">Learn more</a></p>
+      <button type="button" className="btn sun" onClick={ok}>OK</button>
+    </div>
+  );
+}

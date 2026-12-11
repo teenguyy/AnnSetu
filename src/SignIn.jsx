@@ -167,7 +167,7 @@ export default function SignIn() {
     if (name.length < 2) throw new Error('Enter your name.');
     if (!EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
     if (password.length < 8) throw new Error('Use at least 8 characters for your password.');
-    if (!fd.get('tc')) throw new Error('Please accept the terms to continue.');
+    if (!fd.get('tc')) throw new Error('Please confirm you’re 18 or older and accept the Terms and Privacy Policy.');
     const r = need(await db.auth.signUp({ email, password, options: { data: { role, full_name: name }, emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, '') + SIGNIN } }));
     if (r.session) { await route(); return; }
     if (r.user && r.user.identities && r.user.identities.length === 0) throw new Error('An account with this email already exists. Try signing in.');
@@ -200,14 +200,16 @@ export default function SignIn() {
   const social = (verb) => (
     <div className="wide social">{PROVIDERS.map(([id, name, icon]) => (
       <Btn key={id} kind="ghost" className="full" onClick={() => oauth(id)}>{icon} {verb} {name}</Btn>
-    ))}</div>
+    ))}
+      <p className="note">By continuing with Google or Microsoft you confirm you’re 18 or older and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    </div>
   );
 
   const t = titles[view];
   return (
     <div className="auth">
       <Art view={view} role={role} />
-      <section className="panel">
+      <main className="panel" id="main">
         <div className="authbar"><a className="lk back" href="index.html"><FiArrowLeft /> AnnSetu home</a><ThemeToggle /></div>
         <div className="wrap">
           {checking ? <div className="boot-dots"><i /><i /><i /></div> : view === 'done' ? (
@@ -249,7 +251,7 @@ export default function SignIn() {
                   <Field label="Full name" wide><input name="name" autoComplete="name" placeholder="Your name" /></Field>
                   <Field label="Email" wide><input name="email" type="email" autoComplete="email" placeholder="you@organisation.org" /></Field>
                   <div className="wide"><PassField label="Password" name="password" autoComplete="new-password" placeholder="At least 8 characters" meter value={pw} onChange={(e) => setPw(e.target.value)} /></div>
-                  <label className="ck2 wide"><input type="checkbox" name="tc" /> <span>I agree to the Terms and Privacy Policy</span></label>
+                  <label className="ck2 wide"><input type="checkbox" name="tc" required /> <span>I am 18 or older, I’m allowed to register this organisation, and I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
                   <div className="wide"><Btn type="submit" busy={busy} className="full" arrow>Create account</Btn></div>
                   <div className="note wide">Organisations are reviewed by an admin before they can list or request food.</div>
                   <div className="or wide">or</div>
@@ -277,7 +279,7 @@ export default function SignIn() {
           </>)}
         </div>
         <p className="fine taglinep">Good food deserves a second journey.</p>
-      </section>
+      </main>
     </div>
   );
 }

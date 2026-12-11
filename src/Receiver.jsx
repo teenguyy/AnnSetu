@@ -160,7 +160,7 @@ export default function Receiver({ me }) {
         {({ busy }) => (<>
           <Field label="Name"><input name="name" maxLength={60} /></Field>
           <Field label="Phone"><input name="phone" maxLength={20} inputMode="tel" /></Field>
-          <Field label="Email (optional)" wide hint="With an email, your representative can create a Representative account and see their pickups, directions and the OTP."><input name="email" type="email" maxLength={120} placeholder="rep@example.com" /></Field>
+          <Field label="Email (optional)" wide hint="Add someone only with their permission. With an email, they can create a Representative account and see their pickups, directions and the OTP."><input name="email" type="email" maxLength={120} placeholder="rep@example.com" /></Field>
           <div className="wide"><Btn type="submit" busy={busy}>Add representative</Btn></div>
         </>)}
       </AsyncForm>

@@ -325,7 +325,52 @@ export function ProfileView({ role, user, org, docs, onChanged, extra }) {
         </div>
       </Card>
     )}
+
+    <DeleteAccount i={7} user={user} org={org} />
   </>);
+}
+
+/* Data deletion: a real request that lands in the admin Inbox (contact_messages). Deleting an
+   account needs the server-side service key, so an admin completes it and replies by email. */
+export function DeleteAccount({ user, org, i = 0 }) {
+  const toast = useToast();
+  const [ask, setAsk] = useState(false);
+  const [sent, setSent] = useState(false);
+  const send = async (fd) => {
+    if (String(fd.get('confirm') || '').trim().toUpperCase() !== 'DELETE') throw new Error('Type DELETE to confirm.');
+    const reason = String(fd.get('reason') || '').trim().slice(0, 500);
+    need(await db.from('contact_messages').insert({
+      name: (user.user_metadata?.full_name || org?.name || user.email).slice(0, 80),
+      email: user.email,
+      subject: 'Account deletion request',
+      message: `Please delete my AnnSetu account and personal data.\nUser ID: ${user.id}\nOrganisation: ${org?.name || 'none'}${org?.id ? ` (${org.id})` : ''}${reason ? `\nReason: ${reason}` : ''}`,
+    }));
+    setAsk(false); setSent(true);
+    toast('Deletion request sent. We’ll confirm by email.');
+  };
+  return (
+    <Card i={i}>
+      <h3>Delete my account</h3>
+      {sent ? (
+        <p className="m" role="status">Your request reached the AnnSetu team. We’ll confirm by email at {user.email} once your account and personal data are deleted. Records we must keep by law, such as completed-pickup logs, are kept only as long as required (see the <a href="privacy.html#deletion">Privacy Policy</a>).</p>
+      ) : (<>
+        <p className="m">Ask us to delete your account, organisation profile, documents and messages. See what happens in the <a href="privacy.html#deletion">Privacy Policy</a>.</p>
+        <div className="mt"><Btn kind="danger" size="sm" onClick={() => setAsk(true)}><FiTrash2 /> Request account deletion</Btn></div>
+      </>)}
+      {ask && (
+        <Modal title="Delete your AnnSetu account?" onClose={() => setAsk(false)}>
+          <p className="m">This sends a deletion request to the AnnSetu team. Open listings, requests and pickups will be cancelled. This can’t be undone once processed.</p>
+          <AsyncForm onSubmit={send} className="mt">
+            {({ busy }) => (<>
+              <Field label="Reason (optional)" wide><textarea name="reason" rows={2} maxLength={500} /></Field>
+              <Field label="Type DELETE to confirm" wide><input name="confirm" autoComplete="off" required /></Field>
+              <div className="wide row-l"><Btn kind="ghost" onClick={() => setAsk(false)}>Keep my account</Btn><Btn type="submit" kind="danger" busy={busy}>Send deletion request</Btn></div>
+            </>)}
+          </AsyncForm>
+        </Modal>
+      )}
+    </Card>
+  );
 }
 
 export function Checklist({ items }) {

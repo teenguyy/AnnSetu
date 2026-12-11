@@ -440,3 +440,11 @@ html.is-dragging, html.is-dragging * { user-select: none; -webkit-user-select: n
 .art .logo .logo-swoosh { width: 150px; top: -18px; }
 .tl-q { display: grid; justify-items: center; gap: 2px; }
 .tl-ql, .tl-qm { font: 600 .66rem var(--f-grot); letter-spacing: .04em; color: var(--sky-l); text-transform: uppercase; }
+
+/* Legal & consent notes (privacy notice under forms, storage notice) */
+.form-note { margin: 0; font-size: .86rem; color: var(--muted); }
+.form-note a, .social .note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.store-notice { position: fixed; z-index: 60; left: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); width: min(40rem, calc(100vw - 6.5rem)); display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; padding: .85rem 1rem .85rem 1.2rem; border-radius: 18px; background: var(--ink, #102F46); color: #EAF2F6; box-shadow: 0 18px 50px -20px rgba(0,0,0,.5); font-size: .9rem; }
+.store-notice p { margin: 0; flex: 1 1 18rem; }
+.store-notice a { color: var(--sun, #FFE28A); }
+.store-notice button { flex: none; }

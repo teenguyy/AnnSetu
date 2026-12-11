@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { configured, db, initTheme, ROUTES, SIGNIN } from './lib.js';
 import { loadMe } from './data.js';
-import { ToastProvider, Skeleton } from './ui.jsx';
+import { ToastProvider, Skeleton, StorageNotice } from './ui.jsx';
 import SignIn from './SignIn.jsx';
 import Donor from './Donor.jsx';
 import Receiver from './Receiver.jsx';
@@ -46,7 +46,7 @@ function Guard({ role }) {
 root.render(
   <ToastProvider>
     {!configured ? <Fatal title="AnnSetu is temporarily unavailable" text="Secure backend configuration is missing. Check supabase-config.js and your internet connection." />
-      : page === 'signin' ? <SignIn /> : <Guard role={page} />}
+      : page === 'signin' ? <><SignIn /><StorageNotice /></> : <Guard role={page} />}
     {configured && <Chatbot />}
   </ToastProvider>
 );

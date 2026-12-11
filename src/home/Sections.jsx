@@ -485,6 +485,7 @@ export function Join({ session }) {
                   <Field label="Email"><input name="email" type="email" autoComplete="email" maxLength={120} required /></Field>
                   <Field label="Subject" wide><input name="subject" maxLength={120} placeholder="Partnership, verification, press…" /></Field>
                   <Field label="Message" wide><textarea name="message" rows={4} maxLength={2000} required /></Field>
+                  <p className="wide form-note">We use your name and email only to reply to this message. See our <a href="privacy.html">Privacy Policy</a>.</p>
                   <div className="wide"><Btn type="submit" busy={busy} arrow>Send message</Btn></div>
                 </>)}
               </AsyncForm>
@@ -526,7 +527,7 @@ export function Footer() {
           <nav className="foot-cols" aria-label="Footer">
             <div><h3>Platform</h3><a href="#discover">Explore food</a><a href="#journey">How it works</a><a href="#impact">Impact</a><a href="#leaderboard">Leaderboard</a><a href="#app">The app</a></div>
             <div><h3>Get involved</h3><a href="signin.html?role=donor&view=register">Join as a donor</a><a href="signin.html?role=ngo&view=register">Join as a receiver</a><a href="signin.html">Sign in</a></div>
-            <div><h3>Trust & support</h3><a href="#mission">About AnnSetu</a><a href="#join">Contact the team</a><a href="#join">FAQ</a></div>
+            <div><h3>Trust & support</h3><a href="#mission">About AnnSetu</a><a href="#join">Contact the team</a><a href="#join">FAQ</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="privacy.html#storage">Cookies & storage</a><a href="privacy.html#deletion">Delete my data</a></div>
           </nav>
           <div className="foot-cert">
             <h3>Verify a certificate</h3>

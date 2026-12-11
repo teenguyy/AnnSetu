@@ -1,0 +1,10 @@
+# AnnSetu: public pages can be indexed; signed-in dashboards and the API cannot.
+User-agent: *
+Allow: /
+Disallow: /donor.html
+Disallow: /receiver.html
+Disallow: /admin.html
+Disallow: /rep.html
+Disallow: /api/
+
+Sitemap: https://annsetu-inky.vercel.app/sitemap.xml
