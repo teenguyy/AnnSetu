@@ -12,3 +12,6 @@ sql
 *.apk
 !download/*.apk
 .env.local
+.claude
+.github
+.vercel
