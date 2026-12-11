@@ -1,0 +1,47 @@
+# Runs on every push and pull request: website build + UI tests + launch audit, and the FastAPI
+# lint + tests. Nothing here deploys; Vercel deployments stay a separate, manual step.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright (test runner only, not shipped)
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Built bundle is committed
+        run: git diff --exit-code --stat -- assets/js || (echo "::error::Run npm run build and commit assets/js" && exit 1)
+      - run: npm test
+      - run: npm run audit
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen pytest -q

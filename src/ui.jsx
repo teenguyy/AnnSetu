@@ -39,13 +39,14 @@ export function Btn({ kind = 'primary', size, busy, onClick, children, type = 'b
   const [b, setB] = useState(false);
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
+  const running = useRef(false); // synchronous guard against double clicks on async actions
   const click = async (e) => {
-    if (!onClick) return;
+    if (!onClick || running.current) return;
     try {
       const r = onClick(e);
-      if (r && r.then) { setB(true); await r; }
+      if (r && r.then) { running.current = true; setB(true); await r; }
     } catch (x) { toast(errMsg(x), 'bad'); }
-    finally { if (mounted.current) setB(false); }
+    finally { running.current = false; if (mounted.current) setB(false); }
   };
   const isBusy = busy || b;
   return (
@@ -61,14 +62,17 @@ export function AsyncForm({ onSubmit, children, className = '' }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const running = useRef(false); // synchronous guard: a double-click or double Enter must not submit twice
   const submit = async (e) => {
     e.preventDefault();
+    if (running.current) return;
+    running.current = true;
     const f = e.currentTarget;
     setErr('');
     setBusy(true);
     try { await onSubmit(new FormData(f), f); }
     catch (x) { const m = errMsg(x); setErr(m); toast(m, 'bad'); }
-    finally { setBusy(false); }
+    finally { running.current = false; setBusy(false); }
   };
   return (
     <form className={'form ' + className} onSubmit={submit} noValidate>

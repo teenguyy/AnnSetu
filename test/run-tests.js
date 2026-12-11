@@ -422,6 +422,17 @@ const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, n + '.png') });
   ok(rerr.length === 0, 'reduced motion: no page errors');
   await rm.close();
 
+  console.log('DOUBLE SUBMIT (idempotent forms)');
+  const ds = await newCtx({ reducedMotion: 'reduce' });
+  const dp = await ds.newPage(); await dp.goto(B); await dp.waitForSelector('.contact form');
+  await dp.fill('.contact input[name=name]', 'Twice Tester'); await dp.fill('.contact input[name=email]', 'twice@t.org');
+  await dp.fill('.contact textarea[name=message]', 'Testing a double submit.');
+  const before = await dp.evaluate(() => window.__mock.db.contact_messages?.length || 0);
+  await dp.evaluate(() => { const f = document.querySelector('.contact form'); f.requestSubmit(); f.requestSubmit(); }); // same tick, like a double click
+  await dp.waitForSelector('.contact .sent');
+  ok(await dp.evaluate(() => window.__mock.db.contact_messages?.length || 0) - before === 1, 'two submits in the same instant save the message once');
+  await ds.close();
+
   console.log('\nconsole/page errors:', errs.length ? errs.slice(0, 8) : 'none');
   ok(errs.length === 0, 'no console or page errors during the whole run');
   console.log(`\n${pass} passed, ${fail} failed  (screenshots in ${SHOTS})`);
