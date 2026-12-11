@@ -61,7 +61,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, n + '.png') });
   await page.goto(B); await page.evaluate(() => window.__mock.reset()); await page.reload(); await T('.hero-h');
   await page.waitForTimeout(1800);
   ok((await page.getAttribute('.hero-h', 'aria-label')) === 'Good food deserves a second journey.', 'hero headline present (accessible name)');
-  ok(await page.locator('svg.hands .hd-giver').count() === 1 && await page.locator('svg.hands .hd-receiver').count() === 1 && await page.locator('svg.hands image[href*="hand-giver"]').count() === 1 && await page.locator('svg.hands image[href*="hand-receiver"]').count() === 1, 'hero shows the real giving hand with the apple and the receiving hand');
+  ok(await page.locator('svg.hands .hd-giver').count() === 1 && await page.locator('svg.hands .hd-receiver').count() === 1 && await page.locator('svg.hands .hd-giver image[href*="apple-handoff"]').count() === 1 && await page.locator('svg.hands .hd-receiver image[href*="apple-handoff"]').count() === 1, 'hero shows the real giving hand with the apple and the receiving hand');
   const handPos = () => page.evaluate(() => getComputedStyle(document.querySelector('.hd-giver')).transform);
   const h1 = await handPos(); await page.waitForTimeout(900); const h2 = await handPos();
   ok(h1 !== h2, 'hands keep moving gently after drifting in (idle animation)');

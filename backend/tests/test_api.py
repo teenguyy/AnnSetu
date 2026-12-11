@@ -20,8 +20,9 @@ GOOD = {"document_type": "fssai_licence", "organisation_name": "Hotel Sunrise Pv
         "expiry_date": "2030-03-31", "legible": True, "red_flags": []}
 
 
-def make(gemini_json=None, gemini_text="Hello from AnnSetu.", gemini_status=200, ai=True, secret="s3cret", maps=""):
-    calls = {"saved": None, "gemini": []}
+def make(gemini_json=None, gemini_text="Hello from AnnSetu.", gemini_status=200, ai=True, secret="s3cret", maps="",
+         ai_slot=True, existing_review=None):
+    calls = {"saved": None, "gemini": [], "slots": []}
 
     def handler(req: httpx.Request) -> httpx.Response:
         url, auth = str(req.url), req.headers.get("authorization", "")
@@ -56,6 +57,15 @@ def make(gemini_json=None, gemini_text="Hello from AnnSetu.", gemini_status=200,
             return httpx.Response(200, json=[{"question": "Who can donate?", "answer": "Restaurants and more."}])
         if "/storage/v1/object/authenticated/verification-docs/" in url:
             return httpx.Response(200, content=b"%PDF-1.4 test", headers={"content-type": "application/pdf"})
+        if url.endswith("/rpc/take_ai_request_slot"):  # AI usage limit (database decides)
+            calls["slots"].append(json.loads(req.content))
+            return httpx.Response(200, json=ai_slot)
+        if url.endswith("/rpc/existing_automatic_review"):
+            return httpx.Response(200, json=existing_review)
+        if url.endswith("/rpc/organization_details"):
+            return httpx.Response(200, json=[{**ORG, "kind": "ngo", "about": "We feed elders", "area_served": "Ward 12",
+                                              "no_certificate": True, "no_certificate_note": "Since 2021",
+                                              "created_at": "2026-11-01"}])
         if url.endswith("/rpc/admin_document_numbers"):
             return httpx.Response(200, json=[{"org_id": "other", "number": "99999999999999"}])
         if url.endswith("/rpc/save_document_review_auto"):
@@ -272,3 +282,25 @@ def test_fcm_message_shape():
     url, msg = seen[0]
     assert url.endswith("/projects/annsetu-app1/messages:send")
     assert msg["message"]["android"]["notification"]["channel_id"] == "annsetu_updates"
+
+
+def test_ai_usage_limit_blocks_before_calling_gemini():
+    c, calls = make(GOOD, ai_slot=False)
+    r = c.post("/ai/review-document", json={"document_id": DOC["id"]}, headers={"Authorization": f"Bearer {ADMIN}"})
+    assert r.status_code == 429 and "limit" in r.json()["detail"]
+    assert calls["gemini"] == []
+    assert calls["slots"] and calls["slots"][0]["p_operation"] == "document_review"
+
+
+def test_chat_counts_against_the_ai_limit():
+    c, calls = make(ai_slot=False)
+    r = c.post("/chat", json={"messages": [{"role": "user", "content": "How do I donate?"}]})
+    assert r.status_code == 429 and calls["gemini"] == []
+    assert calls["slots"][0]["p_operation"] == "chat"
+
+
+def test_auto_review_reuses_an_existing_review():
+    c, calls = make(GOOD, existing_review="77777777-7777-7777-7777-777777777777")
+    r = c.post("/ai/auto-review", json={"document_id": DOC["id"]}, headers={"Authorization": f"Bearer {USER}"})
+    assert r.status_code == 200 and r.json() == {"id": "77777777-7777-7777-7777-777777777777"}
+    assert calls["gemini"] == [] and "auto" not in calls

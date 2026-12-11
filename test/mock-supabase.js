@@ -181,7 +181,7 @@
       then(res, rej) { return Promise.resolve().then(run).then(res, rej); },
     };
     function run() {
-      let rows = db[t]; let out;
+      let rows = typeof t === 'function' ? t() : db[t]; let out; // a function = rows from a set-returning rpc
       if (st.op === 'insert') {
         const arr = (Array.isArray(st.payload) ? st.payload : [st.payload]).map((p) => ({ id: uuid(), created_at: now(), ...p }));
         if (t === 'organizations') arr.forEach((o) => { Object.assign(o, { verification: 'pending', suspended: false }); db.profiles.filter((p) => p.role === 'admin').forEach((a) => db.notifications.push({ id: uuid(), user_id: a.id, title: 'New registration', body: o.name, read: false, created_at: now() })); });
@@ -215,7 +215,12 @@
   const listeners = [];
   const auth = {
     async getSession() { const u = me(); return { data: { session: u ? { user: { id: u.id, email: u.email }, access_token: 'mock-token-' + u.id } : null }, error: null }; },
-    onAuthStateChange(cb) { listeners.push(cb); return { data: { subscription: { unsubscribe() {} } } }; },
+    onAuthStateChange(cb) {
+      listeners.push(cb);
+      // like supabase-js v2: every new subscriber gets INITIAL_SESSION (the stored session, or null) right away
+      setTimeout(() => { const u = me(); cb('INITIAL_SESSION', u ? { user: { id: u.id, email: u.email }, access_token: 'mock-token-' + u.id } : null); }, 0);
+      return { data: { subscription: { unsubscribe() {} } } };
+    },
     async signInWithPassword({ email, password }) { const u = db.users.find((x) => x.email === email && x.password === password); if (!u) return { data: null, error: { message: 'Invalid login credentials' } }; localStorage.setItem(SK, u.id); return { data: { user: u }, error: null }; },
     async signUp({ email, password, options }) {
       if (db.users.find((x) => x.email === email)) return { data: { user: { identities: [] }, session: null }, error: null };
@@ -232,7 +237,12 @@
   window.supabase = {
     createClient() {
       return {
-        auth, from, rpc: async (n, a) => { const f = rpcs[n]; if (!f) return err('unknown rpc ' + n); const r = f(a || {}); save(); return r; },
+        auth, from,
+        rpc: (n, a) => {
+          // set-returning functions return a filterable query, like supabase-js (rpc(...).eq().order().maybeSingle())
+          if (n === 'organization_details') return from(() => (a && a.p_ids ? db.organizations.filter((o) => a.p_ids.includes(o.id)) : db.organizations));
+          const f = rpcs[n]; if (!f) return Promise.resolve(err('unknown rpc ' + n)); const r = f(a || {}); save(); return Promise.resolve(r);
+        },
         channel: chan, removeChannel() {},
         storage: { from: (bk) => ({ upload: async (p) => ({ data: { path: p }, error: null }), getPublicUrl: (p) => ({ data: { publicUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' } }), createSignedUrl: async (p) => ({ data: { signedUrl: 'data:text/plain,doc' }, error: null }) }) },
       };
