@@ -1,4 +1,4 @@
-import { db, publicUrl } from './lib.js';
+import { db, publicUrl, listingPhoto } from './lib.js';
 
 export const need = (r) => { if (r.error) throw r.error; return r.data; };
 
@@ -12,7 +12,7 @@ export async function loadMe() {
 }
 
 export const myOrg = async (uid) => {
-  const o = need(await db.from('organizations').select('*').eq('owner_id', uid).maybeSingle());
+  const o = need(await db.rpc('organization_details').eq('owner_id', uid).maybeSingle());
   if (o) o.logo = publicUrl('org-logos', o.logo_path);
   return o;
 };
@@ -23,7 +23,7 @@ export const markAllRead = async (uid) => need(await db.from('notifications').up
 export async function orgMap(ids) {
   ids = [...new Set((ids || []).filter(Boolean))];
   if (!ids.length) return {};
-  const rows = need(await db.from('organizations').select('id,name,org_type,phone,address,lat,lng,logo_path,verification').in('id', ids)) || [];
+  const rows = need(await db.rpc('organization_details', { p_ids: ids })) || [];
   return Object.fromEntries(rows.map((r) => [r.id, r]));
 }
 export const orgDocs = async (orgId) =>
@@ -37,8 +37,9 @@ export async function saveOrg(uid, role, existing, v) {
     lng: v.lng === '' || v.lng == null ? null : Number(v.lng),
   };
   if (v.logo_path) row.logo_path = v.logo_path;
-  if (existing) return need(await db.from('organizations').update(row).eq('id', existing.id).select('*').single());
-  return need(await db.from('organizations').insert({ owner_id: uid, kind: role, ...row }).select('*').single());
+  if (existing) need(await db.from('organizations').update(row).eq('id', existing.id));
+  else need(await db.from('organizations').insert({ owner_id: uid, kind: role, ...row }));
+  return myOrg(uid);
 }
 
 /* ---------- donor ---------- */
@@ -47,7 +48,7 @@ export async function loadDonor(uid) {
   const base = { org, notes, listings: [], requests: [], docs: [], locs: {} };
   if (!org) return base;
   const listings = need(await db.from('food_listings').select('*').eq('donor_org_id', org.id).order('created_at', { ascending: false })) || [];
-  listings.forEach((l) => { l.photo = publicUrl('listing-photos', l.photo_path); });
+  await Promise.all(listings.map(async (l) => { l.photo = await listingPhoto(l.photo_path); }));
   const ids = listings.map((l) => l.id);
   const reqs = ids.length ? need(await db.from('food_requests').select('*').in('listing_id', ids).order('created_at', { ascending: false })) || [] : [];
   const names = await orgMap([...reqs.map((r) => r.ngo_org_id), ...listings.map((l) => l.reserved_for).filter(Boolean)]);
@@ -100,7 +101,7 @@ export async function loadDiscover({ lat, lng, radius, category }) {
     const names = await orgMap(rows.map((l) => l.donor_org_id));
     rows = rows.map((l) => ({ ...l, donor_name: (names[l.donor_org_id] || {}).name || 'Donor', donor_address: (names[l.donor_org_id] || {}).address || null, distance: null }));
   }
-  const out = rows.map((l) => ({ ...l, photo: publicUrl('listing-photos', l.photo_path) }))
+  const out = (await Promise.all(rows.map(async (l) => ({ ...l, photo: await listingPhoto(l.photo_path) }))))
     .sort((a, b) => (b.reserved_for ? 1 : 0) - (a.reserved_for ? 1 : 0));
   out.wider = wider;
   return out;
@@ -115,7 +116,7 @@ export async function openConversation(otherOrgId) {
   return need(await db.rpc('open_conversation', { p_other: otherOrgId }));
 }
 export async function loadConversationMessages(convId) {
-  return need(await db.from('conversation_messages').select('id,sender_id,body,created_at').eq('conversation_id', convId).order('created_at', { ascending: true }).limit(500)) || [];
+  return need(await db.from('conversation_messages').select('id,sender_id,body,created_at').eq('conversation_id', convId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(500))?.reverse() || [];
 }
 export async function sendConversationMessage(convId, body) {
   need(await db.from('conversation_messages').insert({ conversation_id: convId, body }));
@@ -134,7 +135,7 @@ export async function loadImpact(orgId, kind) {
 
 /* ---------- chat + reports ---------- */
 export const loadMessages = async (reqId, thread = 'donor_ngo') =>
-  need(await db.from('messages').select('*').eq('request_id', reqId).eq('thread', thread).order('created_at', { ascending: true }).limit(300)) || [];
+  need(await db.from('messages').select('*').eq('request_id', reqId).eq('thread', thread).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(300))?.reverse() || [];
 export const sendMessage = async (reqId, body, thread = 'donor_ngo') => need(await db.from('messages').insert({ request_id: reqId, body, thread }));
 export const fileReport = async (r) => need(await db.from('reports').insert(r));
 

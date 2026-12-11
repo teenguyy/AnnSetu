@@ -114,12 +114,13 @@ export function FulfilNeedModal({ need: n, uid, onClose, onDone }) {
     if (!(qty >= 1)) throw new Error('Enter a quantity of at least 1.');
     const by = new Date(fd.get('by'));
     if (isNaN(by) || by < new Date(Date.now() + 15 * 6e4)) throw new Error('Pickup-by must be at least 15 minutes from now.');
+    if (by > new Date(n.needed_by)) throw new Error('Pickup must be before the need deadline.');
     const photo = fd.get('photo');
     let photo_path = null;
     if (photo && photo.size) {
       if (photo.size > 2 * 1024 * 1024) throw new Error('Photo must be 2 MB or smaller.');
       if (!/^image\/(jpeg|png|webp)$/.test(photo.type)) throw new Error('Photo must be JPG, PNG or WebP.');
-      photo_path = await uploadTo('listing-photos', uid, photo);
+      photo_path = 'private:' + await uploadTo('pledge-photos', uid, photo);
     }
     need(await db.rpc('fulfil_need', {
       p_need: n.id, p_quantity: qty, p_unit: fd.get('unit'), p_category: fd.get('cat'), p_pickup_by: by.toISOString(),
@@ -136,7 +137,7 @@ export function FulfilNeedModal({ need: n, uid, onClose, onDone }) {
           <Field label="Quantity you can give"><input name="qty" type="number" min="1" max="10000" defaultValue={n.quantity} required /></Field>
           <Field label="Unit"><select name="unit"><option>portions</option><option>kg</option><option>packs</option></select></Field>
           <Field label="Category"><select name="cat">{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
-          <Field label="Collect by"><input name="by" type="datetime-local" defaultValue={toLocalInput(Date.now() + 3 * 36e5)} required /></Field>
+          <Field label="Collect by"><input name="by" type="datetime-local" defaultValue={toLocalInput(Math.min(Date.now() + 3 * 36e5, +new Date(n.needed_by)))} required /></Field>
           <Field label="Photo (optional, 2 MB max)" wide><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></Field>
           <Field label="Safety & storage notes" wide><textarea name="notes" rows={2} maxLength={300} placeholder="Allergens, veg/non-veg, storage temperature…" /></Field>
           <Field label={`Message to ${n.ngo?.name || 'the receiver'} (optional)`} wide><textarea name="msg" rows={2} maxLength={1000} placeholder="We’ll have it packed at the back gate. Ask for Ramesh." /></Field>

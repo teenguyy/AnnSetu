@@ -132,7 +132,7 @@ export default function Receiver({ me }) {
           {n.status === 'pledged' && <Btn size="sm" onClick={() => setTab('discover')}>Collect it</Btn>}
           {n.pledged_by && <Btn size="sm" kind="ghost" onClick={async () => { try { setConvOpen(await openConversation(n.pledged_by)); setTab('messages'); } catch (e) { toast(e.message, 'bad'); } }}>Message {n.pledger}</Btn>}
           {n.status === 'open' && <Btn size="sm" kind="ghost" onClick={async () => { need(await db.from('requirements').update({ status: 'fulfilled' }).eq('id', n.id)); await refresh(); }}>Mark fulfilled</Btn>}
-          <Btn size="sm" kind="danger" onClick={async () => { need(await db.from('requirements').delete().eq('id', n.id)); await refresh(); }}><FiTrash2 /> Delete</Btn>
+          {n.status !== 'pledged' && (<Btn size="sm" kind="danger" onClick={async () => { need(await db.from('requirements').delete().eq('id', n.id)); await refresh(); }}><FiTrash2 /> Delete</Btn>)}
         </div>
       </Card>
     )) : <Empty>No requirements published yet.</Empty>}

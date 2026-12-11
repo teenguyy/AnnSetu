@@ -3,115 +3,105 @@ import { FaHandHoldingHeart, FaPeopleGroup, FaPersonWalkingArrowRight, FaStore, 
 import { gsap, useGsap } from '../anim.js';
 import { db, configured } from '../lib.js';
 
-/* ------------------------------------------------------------------ hands + apple (original vector artwork)
-   Two halftone-collage hands: the giver reaches down from the top-right holding an apple,
-   the receiver reaches up from the bottom-left with an open palm and a thread bracelet. */
-function HandDefs() {
-  return (
-    <defs>
-      <linearGradient id="hgTop" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7A7A78" /><stop offset=".5" stopColor="#C2C1BD" /><stop offset="1" stopColor="#E6E4DF" /></linearGradient>
-      <linearGradient id="hgBot" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#727270" /><stop offset=".5" stopColor="#B6B5B1" /><stop offset="1" stopColor="#E0DED9" /></linearGradient>
-      <linearGradient id="hgArmT" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5E5E5C" /><stop offset="1" stopColor="#A9A8A4" /></linearGradient>
-      <linearGradient id="hgArmB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#5A5A58" /><stop offset="1" stopColor="#A3A29E" /></linearGradient>
-      <radialGradient id="hgApple" cx=".36" cy=".32" r=".8"><stop offset="0" stopColor="#F7B07A" /><stop offset=".3" stopColor="#E86A36" /><stop offset=".7" stopColor="#BF3220" /><stop offset="1" stopColor="#701812" /></radialGradient>
-      <pattern id="hgDots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><circle cx="2" cy="2" r=".85" fill="#000" opacity=".16" /></pattern>
-      <filter id="hgGrain" x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="7" result="n" />
-        <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .25 0" result="g" />
-        <feComposite in="g" in2="SourceGraphic" operator="in" result="gi" />
-        <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="gi" /></feMerge>
-      </filter>
-      <filter id="hgSoft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="12" floodColor="#06121C" floodOpacity=".5" /></filter>
-    </defs>
-  );
-}
-
 export function HeroHands() {
   return (
-    <svg className="hands" viewBox="0 0 600 640" role="img" aria-label="One hand passes an apple to another, open hand">
-      <HandDefs />
-      {/* sparkle + dotted path guiding the eye to the apple */}
-      <g className="hd-path">
-        <path d="M70 250 C 120 120, 260 80, 360 150" fill="none" stroke="#FFE28A" strokeWidth="1.6" strokeDasharray="2 9" strokeLinecap="round" opacity=".75" />
-        <circle className="hd-dot" cx="0" cy="0" r="4" fill="#FFE28A" />
-        <g className="hd-star" transform="translate(70 250)">
-          <circle r="16" fill="#FFE28A" opacity=".16" />
-          <path d="M0 -22 L3 -3 L22 0 L3 3 L0 22 L-3 3 L-22 0 L-3 -3 Z" fill="#FFE28A" />
-        </g>
-      </g>
-      <path id="hdDotPath" d="M70 250 C 120 120, 260 80, 360 150" fill="none" stroke="none" />
-
-      {/* real hands from the AnnSetu reference artwork (cut out, transparent); sleeve ends fade out */}
+    <svg className="hands" viewBox="0 0 600 640" role="img" aria-label="A hand offers a red apple to an open palm">
       <defs>
-        <linearGradient id="fadeL" x1="0" x2="1" y1="0" y2="0"><stop offset=".14" stopColor="#fff" stopOpacity="0" /><stop offset=".42" stopColor="#fff" stopOpacity="1" /></linearGradient>
-        <linearGradient id="fadeT" x1="0" x2="0" y1="0" y2="1"><stop offset=".02" stopColor="#fff" stopOpacity="0" /><stop offset=".34" stopColor="#fff" stopOpacity="1" /></linearGradient>
-        <mask id="mRecv" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fadeL)" /></mask>
-        <mask id="mGive" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#fadeT)" /></mask>
+        <linearGradient id="hdEdgeFade" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="white" stopOpacity="0" /><stop offset=".16" stopColor="white" />
+          <stop offset=".83" stopColor="white" /><stop offset="1" stopColor="white" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id="hdGiverClip">
+          <path d="M0 0H600V392L470 394L380 390L350 388L300 390L228 410L188 449L0 455Z" />
+        </clipPath>
+        <clipPath id="hdReceiverClip">
+          <path d="M0 455L188 449L228 410L300 390L350 388L380 390L470 394L600 392V640H0Z" />
+        </clipPath>
+        <mask id="hdEdgeMask" maskContentUnits="objectBoundingBox">
+          <rect width="1" height="1" fill="url(#hdEdgeFade)" />
+        </mask>
       </defs>
-      <g className="hd-receiver">
-        <image href="assets/landing/hand-receiver.webp" x="-120" y="262" width="660" height="331" mask="url(#mRecv)" preserveAspectRatio="xMidYMid meet" />
+      <path id="hdDotPath" d="M78 263 C115 141 230 101 320 192" fill="none" stroke="#FFE28A"
+        strokeWidth="1.6" strokeDasharray="2 9" strokeLinecap="round" opacity=".75" />
+      <circle className="hd-dot" cx="0" cy="0" r="4" fill="#FFE28A" />
+      <g className="hd-star" transform="translate(78 263)">
+        <circle r="13" fill="#FFE28A" opacity=".16" />
+        <path d="M0 -17 L2.5 -2.5 L17 0 L2.5 2.5 L0 17 L-2.5 2.5 L-17 0 L-2.5 -2.5 Z" fill="#FFE28A" />
       </g>
-      <g className="hd-giver">
-        <image href="assets/landing/hand-giver.webp" x="262" y="-150" width="510" height="340" mask="url(#mGive)" preserveAspectRatio="xMidYMid meet" />
+      <g className="hd-giver" clipPath="url(#hdGiverClip)">
+        <image href="assets/landing/apple-handoff-grey.webp" mask="url(#hdEdgeMask)" x="0" y="14" width="600" height="600" />
       </g>
-      {/* the little spark that appears when the hands come closest */}
-      <g className="hd-meet" transform="translate(395 268)" opacity="0">
-        <path d="M0 -14 L2 -2 L14 0 L2 2 L0 14 L-2 2 L-14 0 L-2 -2 Z" fill="#FFE28A" />
+      <g className="hd-receiver" clipPath="url(#hdReceiverClip)">
+        <image href="assets/landing/apple-handoff-grey.webp" mask="url(#hdEdgeMask)" x="0" y="14" width="600" height="600" />
       </g>
     </svg>
   );
 }
 
-/* ------------------------------------------------------------------ community collage (original duotone scene) */
 export function HeroCollage() {
   return (
-    <svg className="collage" viewBox="0 0 520 620" role="img" aria-label="Volunteers loading food onto a vehicle marked Food for All">
+    <svg className="collage" viewBox="0 0 520 620" role="img" aria-label="An illustration of food being loaded into a Food for All van">
       <defs>
-        <clipPath id="clArch"><path d="M60 620 L60 220 C 60 100, 160 30, 290 30 C 420 30, 520 110, 520 230 L520 620 Z" /></clipPath>
-        <linearGradient id="clSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#82C5DF" /><stop offset="1" stopColor="#D8EEF6" /></linearGradient>
-        <pattern id="clDots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1" fill="#102F46" opacity=".14" /></pattern>
-        <filter id="clPaper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="3" /><feColorMatrix values="0 0 0 0 .95  0 0 0 0 .9  0 0 0 0 .8  0 0 0 .18 0" /><feComposite in2="SourceGraphic" operator="in" /></filter>
+        <path id="clArchShape" d="M68 598V246C68 116 161 50 287 50s218 66 218 196v352Z" />
+        <clipPath id="clArch"><use href="#clArchShape" /></clipPath>
+        <linearGradient id="clSky" x2="0" y2="1">
+          <stop stopColor="#163650" /><stop offset="1" stopColor="#5C8490" />
+        </linearGradient>
+        <linearGradient id="clGround" x2="0" y2="1">
+          <stop stopColor="#33576A" /><stop offset="1" stopColor="#16364B" />
+        </linearGradient>
+        <linearGradient id="clVan" x2="0" y2="1">
+          <stop stopColor="#32536C" /><stop offset="1" stopColor="#132B3E" />
+        </linearGradient>
+        <pattern id="clGrain" width="7" height="7" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="2" r=".65" fill="#EADBA9" opacity=".2" />
+          <circle cx="5" cy="5" r=".5" fill="#0B2236" opacity=".25" />
+        </pattern>
       </defs>
-      {/* warm sun disc behind the arch */}
-      <circle className="cl-sun" cx="160" cy="250" r="190" fill="#F5D98B" />
+      <circle cx="178" cy="262" r="146" fill="#C6A865" opacity=".22" />
       <g clipPath="url(#clArch)">
         <g className="cl-scene">
-          <rect x="40" y="0" width="500" height="620" fill="url(#clSky)" />
-          {/* buildings */}
-          <g fill="#A8D9E9"><rect x="70" y="190" width="120" height="200" /><rect x="200" y="150" width="90" height="240" /><rect x="420" y="170" width="110" height="220" /></g>
-          <g fill="#82C5DF"><rect x="96" y="220" width="18" height="24" /><rect x="132" y="220" width="18" height="24" /><rect x="96" y="262" width="18" height="24" /><rect x="132" y="262" width="18" height="24" />
-            <rect x="218" y="180" width="16" height="22" /><rect x="252" y="180" width="16" height="22" /><rect x="218" y="220" width="16" height="22" /><rect x="252" y="220" width="16" height="22" />
-            <rect x="440" y="196" width="18" height="24" /><rect x="476" y="196" width="18" height="24" /><rect x="440" y="238" width="18" height="24" /></g>
-          {/* tree */}
-          <g fill="#287FA6"><circle cx="350" cy="180" r="40" /><circle cx="380" cy="205" r="34" /><circle cx="325" cy="210" r="30" /></g>
-          <rect x="350" y="220" width="8" height="170" fill="#164B70" />
-          <rect x="40" y="388" width="500" height="240" fill="#C9D9E2" />
-          {/* truck */}
-          <g className="cl-truck">
-            <rect x="250" y="300" width="230" height="130" rx="8" fill="#F2F7FA" stroke="#164B70" strokeWidth="3" />
-            <text x="365" y="352" textAnchor="middle" fontFamily="Caveat, cursive" fontSize="40" fontWeight="700" fill="#164B70">FOOD</text>
-            <text x="365" y="394" textAnchor="middle" fontFamily="Caveat, cursive" fontSize="40" fontWeight="700" fill="#164B70">FOR ALL</text>
-            <path d="M190 340 L250 340 L250 430 L176 430 L176 372 Z" fill="#E4EEF3" stroke="#164B70" strokeWidth="3" />
-            <path d="M196 350 L240 350 L240 380 L188 380 Z" fill="#82C5DF" />
-            <circle cx="214" cy="434" r="20" fill="#102F46" /><circle cx="214" cy="434" r="8" fill="#A8D9E9" />
-            <circle cx="430" cy="434" r="20" fill="#102F46" /><circle cx="430" cy="434" r="8" fill="#A8D9E9" />
+          <path d="M48 36h480v578H48z" fill="url(#clSky)" />
+          <circle cx="374" cy="177" r="65" fill="#E9CC8E" opacity=".8" />
+          <path d="M65 290c97-48 173-32 223 0s112 41 239-22v188H65Z" fill="#577786" />
+          <path d="M85 410V247h140v163m-98 0v-82a27 27 0 0154 0v82m52 0V264h117v146m-83 0v-73a23 23 0 0146 0v73" fill="#3E6176" fillRule="evenodd" />
+          <path d="M74 247h162m-4 17h128M90 281h128m19 16h107" stroke="#B5BAB0" strokeOpacity=".38" strokeWidth="2" />
+          <path d="M64 402h456v213H64z" fill="url(#clGround)" />
+          <path d="M62 529h458M60 573h460m-302-44-59 69m237-69 57 69" fill="none" stroke="#9BAEB1" strokeOpacity=".23" strokeWidth="2" />
+          <path d="M130 500c88-16 300-15 380 1v17H130Z" fill="#0C253A" opacity=".55" />
+          <g>
+            <path d="M213 326h212q20 0 25 22l13 41 26 14q14 8 14 24v46H173v-99q0-48 40-48Z" fill="url(#clVan)" stroke="#152C40" strokeWidth="3" />
+            <path d="M410 347h24l13 42h-37Z" fill="#7795A1" stroke="#B6C0BA" strokeWidth="2" />
+            <path d="M417 351h13l11 35h-24Z" fill="#4B7083" />
+            <path d="M188 351h199v93H188Z" fill="#223E56" stroke="#8C9DA2" strokeOpacity=".62" strokeWidth="1.2" />
+            <path d="M205 368h165m-165 59h165" stroke="#CAA96D" strokeWidth="1" opacity=".8" />
+            <text x="288" y="405" textAnchor="middle" fontFamily="Georgia, serif" fontSize="22" letterSpacing="1.8" fill="#FFEDCA">FOOD FOR ALL</text>
+            <path d="M179 450h315m-86-49v46m12-34h14" fill="none" stroke="#ABBCBA" strokeOpacity=".68" strokeWidth="2" />
+            <path d="M470 420h22v9h-16Z" fill="#EBC987" />
+            <path d="M174 443h6v13h-6Z" fill="#BD795D" />
+            <path d="M170 468h336v11H170Z" fill="#78909B" />
+            <g fill="#0F2333" stroke="#758991" strokeWidth="2">
+              <circle cx="229" cy="477" r="24" /><circle cx="448" cy="477" r="24" />
+            </g>
+            <g fill="#47677B" stroke="#B5B9AB">
+              <circle cx="229" cy="477" r="12" /><circle cx="448" cy="477" r="12" />
+            </g>
           </g>
-          {/* volunteers with food boxes */}
-          <g fill="#164B70">
-            <g className="cl-p1"><circle cx="100" cy="392" r="11" /><path d="M86 404 h28 l6 56 h-40 z" /><rect x="112" y="414" width="26" height="20" rx="2" fill="#F5D98B" /></g>
-            <g className="cl-p2"><circle cx="150" cy="398" r="10" /><path d="M138 409 h24 l5 52 h-34 z" /></g>
-            <g><circle cx="510" cy="396" r="10" /><path d="M498 407 h24 l5 54 h-34 z" /></g>
+          <g stroke="#18364B" strokeWidth="2" strokeLinejoin="round">
+            <path d="m96 506 4-57h18l-2 57m22 0-8-56h18l10 56" fill="#17364A" />
+            <path d="M98 402q15-10 30 3l16 44h-48Z" fill="#B5A777" />
+            <path d="m122 411 22 27 24-3" fill="none" stroke="#CAB490" strokeWidth="8" strokeLinecap="round" />
+            <path d="M101 386q2-11 13-11t13 12q0 13-12 15-13-1-14-16Z" fill="#AA856C" />
+            <path d="M101 386q-2-17 14-16 13 0 15 11l-8-2-8 4Z" fill="#183347" />
+            <path d="m142 431 41-3v28h-41Z" fill="#B3915C" />
+            <path d="M149 437h27m-27 7h27m-27 7h27" stroke="#F2D292" strokeWidth="1" />
           </g>
-          <rect x="40" y="0" width="500" height="620" fill="url(#clDots)" />
-          <rect x="40" y="0" width="500" height="620" filter="url(#clPaper)" />
+          <path d="M47 45h480v573H47Z" fill="url(#clGrain)" pointerEvents="none" />
         </g>
       </g>
-      {/* butter curved frame + leaves */}
-      <path d="M60 620 L60 220 C 60 100, 160 30, 290 30 C 420 30, 520 110, 520 230 L520 620" fill="none" stroke="#FFE28A" strokeWidth="10" />
-      <g className="cl-leaves" fill="#287FA6">
-        <path d="M500 560 C 470 500, 480 440, 520 400 C 540 460, 530 520, 500 560 Z" />
-        <path d="M470 600 C 420 570, 400 520, 410 470 C 450 500, 470 550, 470 600 Z" opacity=".8" />
-        <path d="M30 590 C 10 540, 20 490, 60 460 C 74 510, 64 556, 30 590 Z" opacity=".75" />
+      <use href="#clArchShape" fill="none" stroke="#E8C77E" strokeWidth="2" opacity=".76" />
+      <g className="cl-leaves" fill="none" stroke="#B9AF79" strokeWidth="1.3" strokeLinecap="round" opacity=".77">
+        <path d="M465 591q16-49 40-67m-31 43q-8-14-3-26 12 9 9 19m5-10q1-20 17-26-1 15-14 24m-26 31q-13-14-10-26 13 9 14 17" />
       </g>
     </svg>
   );
@@ -196,24 +186,19 @@ export default function Hero({ donateHref }) {
   const ref = useRef(null);
   useGsap(ref, (reduced) => {
     const q = (s) => ref.current.querySelector(s);
-    if (reduced) { gsap.set('.hd-meet', { opacity: 0 }); return undefined; }
+    if (reduced) return undefined;
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-    // the hands drift in softly from their corners and stop just short of each other, as in the reference
-    tl.fromTo('.hd-giver', { x: 150, y: -150, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 2.1 }, 0.2)
-      .fromTo('.hd-receiver', { x: -150, y: 150, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 2.1 }, 0.35)
-      .fromTo('.hd-meet', { opacity: 0, scale: 0.2, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(3)' }, 2.1)
-      .to('.hd-meet', { opacity: 0, scale: 0.4, duration: 0.6 }, 2.8)
+    tl.fromTo('.hd-giver', { x: 94, y: -110, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 1.85 }, 0.2)
+      .fromTo('.hd-receiver', { x: -88, y: 102, autoAlpha: 0 }, { x: 0, y: 0, autoAlpha: 1, duration: 1.85 }, 0.34)
       .from('.hero-h .wi', { yPercent: 115, duration: 1.1, stagger: 0.07, ease: 'expo.out' }, 0.15)
       .from('.hero-kick, .hero-sub, .hero-cta > *', { autoAlpha: 0, y: 20, duration: 0.9, stagger: 0.09 }, 0.6)
       .fromTo('.collage', { clipPath: 'inset(100% 0 0 0 round 40px)' }, { clipPath: 'inset(0% 0 0 0 round 40px)', duration: 1.5, ease: 'expo.inOut', clearProps: 'clipPath' }, 0.3)
       .from('.band', { yPercent: 40, autoAlpha: 0, duration: 1.1 }, 0.9)
-      .from('.impact-card', { y: 30, autoAlpha: 0, duration: 0.9 }, 1.1)
-      .from('.hero-note', { autoAlpha: 0, rotate: -12, duration: 0.8 }, 1.6);
+      .from('.impact-card', { y: 30, autoAlpha: 0, duration: 0.9 }, 1.1);
     // gentle idle motion (transform-only, long loops)
     const idle = [
-      gsap.to('.hd-giver', { y: 7, x: -3, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2.4 }),
-      gsap.to('.hd-receiver', { y: -6, x: 3, duration: 3.6, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2.5 }),
-      gsap.to('.hd-tassel', { rotate: 6, transformOrigin: '214px 536px', duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1 }),
+      gsap.to('.hd-giver', { y: -5, x: 2, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2.3 }),
+      gsap.to('.hd-receiver', { y: 5, x: -2, duration: 3.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2.4 }),
       gsap.to('.hd-star', { scale: 1.25, opacity: 0.7, transformOrigin: '50% 50%', duration: 1.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }),
       gsap.to('.hd-dot', { motionPath: { path: '#hdDotPath', align: '#hdDotPath', alignOrigin: [0.5, 0.5] }, duration: 5, ease: 'none', repeat: -1 }),
       gsap.to('.cl-scene', { scale: 1.03, transformOrigin: '50% 60%', duration: 14, ease: 'sine.inOut', yoyo: true, repeat: -1 }),
@@ -264,9 +249,6 @@ export default function Hero({ donateHref }) {
         <div className="hero-art">
           <HeroCollage />
           <HeroHands />
-          <p className="hero-note" aria-hidden="true">Together<br />we can end<br />food waste.
-            <svg viewBox="0 0 60 40"><path d="M4 6 C 20 30, 40 34, 54 22 M46 20 L55 22 L52 31" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-          </p>
         </div>
       </div>
 

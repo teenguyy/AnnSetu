@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FiMapPin, FiClock, FiNavigation, FiMessageSquare, FiPackage, FiCheckCircle, FiUser, FiAlertTriangle, FiRefreshCw } from 'react-icons/fi';
-import { db, fmtDT, tleft, publicUrl } from './lib.js';
+import { db, fmtDT, tleft, listingPhoto } from './lib.js';
 import { need, loadNotes, markAllRead, subscribe } from './data.js';
 import { Shell, PageHead, Hero } from './shell.jsx';
 import { Btn, Card, Tag, Empty, Skeleton, useLoader, useHashTab } from './ui.jsx';
@@ -14,12 +14,12 @@ async function loadRep(uid) {
   const info = link.error ? { linked: false } : link.data || { linked: false };
   if (!info.linked) return { info, notes, pickups: [] };
   const rows = need(await db.rpc('rep_my_pickups')) || [];
-  rows.forEach((p) => {
+  await Promise.all(rows.map(async (p) => {
     p.id = p.request_id;
-    p.photo = publicUrl('listing-photos', p.photo_path);
+    p.photo = await listingPhoto(p.photo_path);
     p.donor = { name: p.donor_name, phone: p.donor_phone, address: p.donor_address, lat: p.donor_lat, lng: p.donor_lng };
     p.ngo = { name: p.ngo_name, phone: p.ngo_phone, address: p.ngo_address, lat: p.ngo_lat, lng: p.ngo_lng };
-  });
+  }));
   return { info, notes, pickups: rows };
 }
 

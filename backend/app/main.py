@@ -57,9 +57,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def rate_limit(request: Request, call_next):
-        lim = limits.get(request.url.path)
+        route = request.url.path.removeprefix(request.scope.get("root_path", ""))
+        if route.startswith("/api/"):
+            route = route.removeprefix("/api")
+        lim = limits.get(route)
         if lim and request.method == "POST":
-            key = f"{request.url.path}|{request.headers.get('x-forwarded-for', request.client.host if request.client else '-')}"
+            key = f"{route}|{request.client.host if request.client else '-'}"
             now, q = time.monotonic(), hits[key]
             while q and now - q[0] > lim[1]:
                 q.popleft()
@@ -79,6 +82,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if getattr(st, "http", None) is None or st.http.is_closed:
             st.http = httpx.AsyncClient(timeout=30)
         return st.http
+
+    async def take_ai_request_slot(request: Request, operation: str) -> None:
+        if not settings.ai_enabled or not settings.ai_review_secret:
+            raise HTTPException(503, "AI is unavailable right now.")
+        try:
+            allowed = await Supa(settings, http(request)).rpc(
+                "take_ai_request_slot", {"p_secret": settings.ai_review_secret, "p_operation": operation}
+            )
+        except (SupabaseError, httpx.RequestError):
+            raise HTTPException(503, "AI is unavailable right now.")
+        if allowed is not True:
+            raise HTTPException(429, "AI usage limit reached. Please try again later.")
 
     def token_of(authorization: str | None) -> str | None:
         if authorization and authorization.lower().startswith("bearer "):
@@ -136,6 +151,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     else "image/webp" if low.endswith(".webp") else "image/jpeg")
         if len(data) > settings.max_document_bytes:
             raise HTTPException(413, "Document is larger than 5 MB.")
+        await take_ai_request_slot(request, "document_review")
         g = Gemini(settings, http(request))
         ex = await g.extract_json(EXTRACT_PROMPT + f"\n\nThe uploader labelled it: {doc.get('doc_type')}.", data, mime)
         checks = run_checks(ex, org, others)
@@ -158,6 +174,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await sb.user()
         except SupabaseError:
             raise HTTPException(401, "Your session has expired. Sign in again.")
+        existing_review = await sb.rpc("existing_automatic_review", {"p_doc": body.document_id})
+        if existing_review:
+            return {"id": existing_review}
         # duplicates across organisations are checked inside the database function
         doc, _org, ex, checks, conf, rec, summary, gen = await analyse(sb, request, body.document_id, [])
         review_id = await sb.rpc("save_document_review_auto", {
@@ -206,8 +225,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/ai/review-no-cert")
     async def review_no_cert(body: OrgIn, request: Request, sb: AdminDep):
-        orgs = await sb.select("organizations", f"id=eq.{body.org_id}&select=id,name,kind,org_type,address,about,"
-                                                 "area_served,phone,no_certificate,no_certificate_note,created_at")
+        orgs = await sb.rpc("organization_details", {"p_ids": [body.org_id]})
         if not orgs:
             raise HTTPException(404, "Organisation not found.")
         org = orgs[0]
@@ -215,6 +233,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(400, "This organisation has not asked for review without a certificate.")
         profile = "\n".join(f"{k}: {org.get(k)}" for k in
                             ("name", "org_type", "address", "area_served", "about", "no_certificate_note", "created_at"))
+        await take_ai_request_slot(request, "document_review")
         g = Gemini(settings, http(request))
         out = await g.extract_json(NO_CERT_PROMPT + profile)
         conf = max(0, min(100, int(out.get("confidence") or 0)))
@@ -269,6 +288,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             faqs = []
         msgs = [{"role": "system", "content": system_prompt(role, faqs, me)}]
         msgs += [{"role": m.role, "content": m.content} for m in body.messages[-12:]]
+        await take_ai_request_slot(request, "chat")
         reply = await Gemini(settings, http(request)).chat(msgs, temperature=0.3)
         return {"reply": reply.strip()[:4000], "role": role}
 

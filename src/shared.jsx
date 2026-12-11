@@ -496,7 +496,7 @@ export async function loadNeeds(all = false) {
   if (!all) q = q.eq('status', 'open');
   const rows = need(await q) || [];
   const ids = [...new Set(rows.map((r) => r.ngo_org_id))];
-  const orgs = ids.length ? need(await db.from('organizations').select('id,name,org_type,area_served,address,phone').in('id', ids)) || [] : [];
+  const orgs = ids.length ? need(await db.from('organizations').select('id,name,org_type,area_served').in('id', ids)) || [] : [];
   const byId = Object.fromEntries(orgs.map((o) => [o.id, o]));
   return rows.map((r) => ({ ...r, ngo: byId[r.ngo_org_id] || null }));
 }
