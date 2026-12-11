@@ -48,7 +48,7 @@ body { background: var(--bg); }
 .roles { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-top: .5rem; }
 .rolebtn { display: grid; gap: .25rem; text-align: left; padding: 1rem; background: var(--surface); border: 1.5px solid var(--line-2); border-radius: var(--r1); cursor: pointer; transition: background .25s, color .25s, border-color .25s, transform .25s var(--expo); }
 .rolebtn:hover { border-color: var(--text); transform: translateY(-2px); }
-.rolebtn i { font: 700 .72rem var(--f-syne); color: var(--ocean); font-style: normal; }
+.rolebtn i { font: 700 .72rem var(--f-syne); color: var(--muted); font-style: normal; }
 .rolebtn b { font: 600 1.35rem var(--f-display); }
 .rolebtn span { font-size: .82rem; color: var(--muted); }
 .rolebtn.on { background: var(--ink); border-color: var(--ink); color: var(--sun); }

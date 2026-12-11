@@ -4,7 +4,7 @@ import { db, fmtDT, tleft, listingPhoto } from './lib.js';
 import { need, loadNotes, markAllRead, subscribe } from './data.js';
 import { Shell, PageHead, Hero } from './shell.jsx';
 import { Btn, Card, Tag, Empty, Skeleton, useLoader, useHashTab } from './ui.jsx';
-import { ChatModal, mapsLink } from './shared.jsx';
+import { ChatModal, mapsLink, DeleteAccount } from './shared.jsx';
 import { RepTrip } from './LiveTrack.jsx';
 
 const TABS = ['pickups', 'history'];
@@ -87,6 +87,7 @@ export default function Rep({ me }) {
       {tab === 'history' && (<>
         <PageHead kicker="Record" title="History" sub="Pickups from the last 30 days." />
         {past.length ? past.map(pickupCard) : <Empty>No completed pickups yet.</Empty>}
+        <DeleteAccount user={me.user} org={null} />
       </>)}
       {chat && <ChatModal request={chat} meId={uid} side="rep" names={{ donor: chat.donor_name, ngo: chat.ngo_name }} onClose={() => setChat(null)} />}
     </Shell>

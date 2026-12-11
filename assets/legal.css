@@ -1,0 +1,33 @@
+/* Static legal + utility pages (privacy, terms, 404). Uses the tokens in annsetu.css. */
+.lg-top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.lg-top .in { max-width: 72rem; margin: 0 auto; padding: .9rem clamp(1rem, 4vw, 2rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.lg-brand { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--text); font: 700 1.25rem var(--f-display); min-height: 44px; }
+.lg-brand img { width: 36px; height: 36px; }
+.lg-nav { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.lg-nav a { color: var(--muted); text-decoration: none; font: 500 .95rem var(--f-grot); padding: .6rem 0; }
+.lg-nav a:hover, .lg-nav a[aria-current] { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.lg-main { max-width: 48rem; margin: 0 auto; padding: clamp(2rem, 6vw, 4.5rem) clamp(1rem, 4vw, 2rem) 4rem; }
+.lg-main h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin-bottom: .6rem; }
+.lg-meta { color: var(--muted); font-size: .95rem; margin-bottom: 2rem; }
+.lg-summary { background: var(--surface); border-left: 4px solid var(--ocean); border-radius: var(--r2); padding: 1.1rem 1.3rem; margin-bottom: 2.4rem; }
+.lg-summary ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+.lg-toc { margin: 0 0 2.4rem; padding: 0; list-style: none; columns: 2 14rem; column-gap: 2rem; }
+.lg-toc a { display: inline-block; padding: .3rem 0; color: var(--accent); }
+.lg-main h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); margin: 2.6rem 0 .8rem; scroll-margin-top: 90px; }
+.lg-main h3 { font: 700 1.05rem var(--f-grot); margin: 1.4rem 0 .4rem; }
+.lg-main p, .lg-main li { color: var(--text); line-height: 1.7; }
+.lg-main p + p { margin-top: .8rem; }
+.lg-main ul { padding-left: 1.3rem; margin: .6rem 0; }
+.lg-main li + li { margin-top: .35rem; }
+.lg-main a:not(.btn) { color: var(--accent); text-underline-offset: 3px; }
+.lg-table { width: 100%; border-collapse: collapse; margin: .8rem 0; font-size: .95rem; }
+.lg-table th, .lg-table td { text-align: left; padding: .65rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.lg-table th { font: 600 .85rem var(--f-grot); color: var(--muted); }
+.lg-scroll { overflow-x: auto; }
+.lg-foot { border-top: 1px solid var(--line); }
+.lg-foot .in { max-width: 72rem; margin: 0 auto; padding: 1.6rem clamp(1rem, 4vw, 2rem); display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; justify-content: space-between; color: var(--muted); font-size: .92rem; }
+.lg-foot nav { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.lg-foot a { color: var(--muted); padding: .5rem 0; }
+.lg-404 { min-height: 60vh; display: grid; place-content: center; text-align: center; gap: 1rem; }
+.lg-404 .row-l { justify-content: center; }
+@media (max-width: 560px) { .lg-nav a:not(:last-child) { display: none; } }

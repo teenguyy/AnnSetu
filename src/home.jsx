@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { FiMenu, FiX, FiSearch, FiArrowRight } from 'react-icons/fi';
 import { configured, db, initTheme, ROUTES } from './lib.js';
 import { loadMe } from './data.js';
-import { ToastProvider } from './ui.jsx';
+import { ToastProvider, StorageNotice } from './ui.jsx';
 import { Logo } from './brand.jsx';
 import { initCursor } from './cursor.js';
 import { useGsap, revealAll, ScrollTrigger } from './anim.js';
@@ -170,4 +170,4 @@ function Home() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<ToastProvider><Home /></ToastProvider>);
+createRoot(document.getElementById("root")).render(<ToastProvider><Home /><StorageNotice /></ToastProvider>);
