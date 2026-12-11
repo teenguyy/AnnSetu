@@ -296,11 +296,15 @@ export function Impact() {
             </div>
           )}
         {wk && (
-          <p className="imp-week" data-reveal>
-            <b>This week</b> {Number(wk.week_pickups) || 0} pickups · {(Number(wk.week_units) || 0).toLocaleString('en-IN')} units shared · {Number(wk.listings_week) || 0} new listings
-            {wk.top_donor ? <> · top donor <b>{wk.top_donor}</b></> : null}
-            <small> · weekly snapshot, updated {new Date(wk.taken_at).toLocaleDateString([], { day: 'numeric', month: 'short' })}</small>
-          </p>
+          <div className="imp-week" data-reveal>
+            <div className="iw-head"><b>This week</b><small>Weekly snapshot, updated {new Date(wk.taken_at).toLocaleDateString([], { day: 'numeric', month: 'short' })}</small></div>
+            <ul className="iw-list">
+              <li><b>{Number(wk.week_pickups) || 0}</b><span>pickups</span></li>
+              <li><b>{(Number(wk.week_units) || 0).toLocaleString('en-IN')}</b><span>units shared</span></li>
+              <li><b>{Number(wk.listings_week) || 0}</b><span>new listings</span></li>
+              {wk.top_donor ? <li className="iw-top"><span>Top donor</span><b>{wk.top_donor}</b></li> : null}
+            </ul>
+          </div>
         )}
       </div>
     </section>

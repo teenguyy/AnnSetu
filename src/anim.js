@@ -29,9 +29,18 @@ export function useGsap(scope, fn, deps = []) {
    [data-reveal="clip"]   typography clipped from below
    [data-reveal="mask"]   image / block mask wipe
    [data-stagger] > *     staggered children
-   [data-parallax="0.2"]  subtle parallax drift */
+   [data-parallax="0.2"]  subtle parallax drift
+   Safe to call again: elements already set up are skipped, so content that renders later (after data
+   loads) can be registered by calling revealAll() once more. */
+let revealedOnce = false;
 export function revealAll(reduced) {
-  const q = gsap.utils.toArray;
+  // On later passes, content that is already on screen stays as it is (hiding it to fade it in again
+  // would flicker); only content still below the fold gets the scroll reveal.
+  const late = revealedOnce;
+  revealedOnce = true;
+  const onScreen = (el) => late && el.getBoundingClientRect().top < innerHeight * 0.86;
+  const fresh = (sel) => gsap.utils.toArray(sel).filter((el) => !el.__asReveal && (el.__asReveal = true) && !onScreen(el));
+  const q = fresh;
   if (reduced) {
     gsap.set(q('[data-reveal], [data-stagger] > *'), { clearProps: 'all', autoAlpha: 1 });
     return;
@@ -47,10 +56,10 @@ export function revealAll(reduced) {
       gsap.fromTo(el, { autoAlpha: 0, y: 36 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: st });
     }
   });
-  q('[data-stagger]').forEach((box) => {
+  gsap.utils.toArray('[data-stagger]').filter((b) => !b.__asStagger && (b.__asStagger = true) && !onScreen(b)).forEach((box) => {
     gsap.fromTo(box.children, { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08, scrollTrigger: { trigger: box, start: 'top 85%', once: true } });
   });
-  q('[data-parallax]').forEach((el) => {
+  gsap.utils.toArray('[data-parallax]').filter((el) => !el.__asPar && (el.__asPar = true)).forEach((el) => {
     const amt = parseFloat(el.getAttribute('data-parallax')) || 0.15;
     gsap.to(el, { yPercent: -amt * 100, ease: 'none', scrollTrigger: { trigger: el.parentElement || el, start: 'top bottom', end: 'bottom top', scrub: true } });
   });

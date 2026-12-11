@@ -8,7 +8,7 @@ import { loadMe } from './data.js';
 import { ToastProvider, StorageNotice } from './ui.jsx';
 import { Logo } from './brand.jsx';
 import { initCursor } from './cursor.js';
-import { useGsap, revealAll, ScrollTrigger } from './anim.js';
+import { useGsap, revealAll, reducedMotion, ScrollTrigger } from './anim.js';
 import Hero from './home/Hero.jsx';
 import { Story, Mission, Journey, HomeDiscover, Experiences, Impact, Leaderboard, AppAbout, Stories, Join, Footer } from './home/Sections.jsx';
 import Chatbot from './Chatbot.jsx';
@@ -145,8 +145,21 @@ function Home() {
     loadMe().then((m) => setSession(m || null), () => setSession(null));
   }, []);
   useGsap(ref, (reduced) => revealAll(reduced));
-  // Data-driven sections change height after loading; keep ScrollTrigger positions accurate.
-  useEffect(() => { const t = setTimeout(() => ScrollTrigger.refresh(), 600); return () => clearTimeout(t); }, [session]);
+  // Data-driven sections (discover, impact, leaderboard, stories), images and fonts change the page height
+  // after the reveal triggers were measured, which made later sections fade in at the wrong scroll point.
+  // Re-measure whenever the page actually changes height (debounced), not once after a fixed delay.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let t = 0, lastH = el.offsetHeight;
+    // also set up reveals for content that rendered after the first pass (testimonials, leaderboard rows…)
+    const refresh = () => { clearTimeout(t); t = setTimeout(() => { revealAll(reducedMotion()); ScrollTrigger.refresh(); }, 150); };
+    const ro = new ResizeObserver(() => { const h = el.offsetHeight; if (Math.abs(h - lastH) > 2) { lastH = h; refresh(); } });
+    ro.observe(el);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh, () => {});
+    addEventListener('load', refresh);
+    return () => { ro.disconnect(); clearTimeout(t); removeEventListener('load', refresh); };
+  }, []);
   const donateHref = session?.profile?.role === 'donor' ? 'donor.html#listings' : 'signin.html?role=donor&view=register';
   return (
     <div className="home" ref={ref} id="top">
